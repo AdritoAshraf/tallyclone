@@ -352,12 +352,15 @@ export type Database = {
       }
       forms: {
         Row: {
+          cover_url: string | null
           created_at: string
           custom_domain_id: string | null
           deleted_at: string | null
           deleted_by: string | null
           description: string | null
+          design: NonNullable<Json>
           id: string
+          logo_url: string | null
           name: string
           notify_on_submission: boolean
           owner_id: string | null
@@ -370,12 +373,15 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          cover_url?: string | null
           created_at?: string
           custom_domain_id?: string | null
           deleted_at?: string | null
           deleted_by?: string | null
           description?: string | null
+          design?: NonNullable<Json>
           id?: string
+          logo_url?: string | null
           name?: string
           notify_on_submission?: boolean
           owner_id?: string | null
@@ -387,12 +393,15 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          cover_url?: string | null
           created_at?: string
           custom_domain_id?: string | null
           deleted_at?: string | null
           deleted_by?: string | null
           description?: string | null
+          design?: NonNullable<Json>
           id?: string
+          logo_url?: string | null
           name?: string
           notify_on_submission?: boolean
           owner_id?: string | null

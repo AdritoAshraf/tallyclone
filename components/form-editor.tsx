@@ -33,9 +33,19 @@ import {
   updateBlockAction,
 } from "@/app/actions/blocks"
 import { setFormStatusAction, updateFormAction } from "@/app/actions/forms"
+import { AssetDialog, DesignDialog } from "@/components/form-branding-dialogs"
+import { FormPreview } from "@/components/form-preview"
+import { FormLogo, FormSurface } from "@/components/form-theme"
 import { TallyMark } from "@/components/tally-mark"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -61,9 +71,15 @@ import {
 } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
+import {
+  designThemeStyle,
+  parseFormDesign,
+  type FormAssetKind,
+} from "@/lib/form-design"
 import type { FormRow, SubmissionRow } from "@/lib/queries"
 import { blockTypeLabels, choiceBlockTypes, type BlockType } from "@/lib/template-blocks"
 import type { Database } from "@/lib/supabase/database.types"
+import { cn } from "@/lib/utils"
 
 export type EditorBlock = Database["public"]["Tables"]["form_blocks"]["Row"]
 
@@ -122,6 +138,11 @@ export function FormEditor({ data }: { data: EditorData }) {
   const [saveState, setSaveState] = React.useState<SaveState>("idle")
   const [publishing, startPublishing] = React.useTransition()
   const [adding, setAdding] = React.useState<BlockType | null>(null)
+  const [assetDialog, setAssetDialog] = React.useState<FormAssetKind | null>(null)
+  const [designOpen, setDesignOpen] = React.useState(false)
+  const [previewOpen, setPreviewOpen] = React.useState(false)
+  const design = parseFormDesign(form.design)
+  const centered = design.layout === "centered"
 
   const titleRef = React.useRef(title)
   const descriptionRef = React.useRef(description)
@@ -160,7 +181,8 @@ export function FormEditor({ data }: { data: EditorData }) {
     lastSavedTitle.current = nextTitle
     lastSavedDescription.current = nextDescription
     setSaveState("saved")
-  }, [form.id])
+    router.refresh()
+  }, [form.id, router, setTitleError])
 
   // Debounced autosave for the title and description.
   React.useEffect(() => {
@@ -291,31 +313,15 @@ export function FormEditor({ data }: { data: EditorData }) {
           >
             <SettingsIcon />
           </Button>
-          {isPublished ? (
-            <Button
-              variant="ghost"
-              size="lg"
-              className="font-medium"
-              nativeButton={false}
-              render={<Link href={shareUrl} target="_blank" />}
-            >
-              <EyeIcon data-icon="inline-start" />
-              Preview
-            </Button>
-          ) : (
-            <Button
-              variant="ghost"
-              size="lg"
-              className="font-medium"
-              onClick={() =>
-                toast.info("Publish your form to preview it live", {
-                  description: "Drafts aren't publicly visible until you publish them.",
-                })
-              }
-            >
-              Preview
-            </Button>
-          )}
+          <Button
+            variant="ghost"
+            size="lg"
+            className="font-medium"
+            onClick={() => setPreviewOpen(true)}
+          >
+            <EyeIcon data-icon="inline-start" />
+            Preview
+          </Button>
           {isPublished || isClosed ? (
             <Button
               size="lg"
@@ -334,70 +340,74 @@ export function FormEditor({ data }: { data: EditorData }) {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[716px] flex-1 px-4 pt-10 pb-24 sm:px-6 sm:pt-20">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px] font-medium text-muted-foreground">
-          <button
-            type="button"
-            className="flex items-center gap-2 hover:text-foreground"
-            onClick={() =>
-              toast.info("Logo customization is coming soon", {
-                description: "Your form currently renders without a logo.",
-              })
-            }
-          >
-            <HexagonIcon className="size-[18px]" strokeWidth={1.75} />
-            Add logo
-          </button>
-          <button
-            type="button"
-            className="flex items-center gap-2 hover:text-foreground"
-            onClick={() =>
-              toast.info("Cover images are coming soon", {
-                description: "Your form currently renders without a cover.",
-              })
-            }
-          >
-            <RectangleHorizontalIcon className="size-[18px]" strokeWidth={1.75} />
-            Add cover
-          </button>
-          <button
-            type="button"
-            className="flex items-center gap-2 hover:text-foreground"
-            onClick={() =>
-              toast.info("Design options are coming soon", {
-                description: "Forms use the default Tally-inspired theme.",
-              })
-            }
-          >
-            <PaletteIcon className="size-[18px]" strokeWidth={1.75} />
-            Design
-          </button>
-        </div>
+      <div
+        style={designThemeStyle(design)}
+        className="flex flex-1 flex-col bg-background text-foreground"
+      >
+        <main className="mx-auto w-full max-w-[716px] flex-1 px-4 pt-10 pb-24 sm:px-6 sm:pt-16">
+          <FormSurface form={form}>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px] font-medium text-muted-foreground">
+              <button
+                type="button"
+                className="flex items-center gap-2 hover:text-foreground"
+                aria-haspopup="dialog"
+                onClick={() => setAssetDialog("logo")}
+              >
+                <HexagonIcon className="size-[18px]" strokeWidth={1.75} />
+                {form.logo_url ? "Change logo" : "Add logo"}
+              </button>
+              <button
+                type="button"
+                className="flex items-center gap-2 hover:text-foreground"
+                aria-haspopup="dialog"
+                onClick={() => setAssetDialog("cover")}
+              >
+                <RectangleHorizontalIcon className="size-[18px]" strokeWidth={1.75} />
+                {form.cover_url ? "Change cover" : "Add cover"}
+              </button>
+              <button
+                type="button"
+                className="flex items-center gap-2 hover:text-foreground"
+                aria-haspopup="dialog"
+                onClick={() => setDesignOpen(true)}
+              >
+                <PaletteIcon className="size-[18px]" strokeWidth={1.75} />
+                Design
+              </button>
+            </div>
 
-        <div className="mt-3">
-          <input
-            aria-label="Form title"
-            value={title}
-            onChange={(e) => {
-              setTitle(e.target.value)
-              if (titleError) setTitleError(null)
-            }}
-            onBlur={handleTitleBlur}
-            maxLength={200}
-            placeholder="Form title"
-            className="w-full bg-transparent text-[34px] leading-tight font-bold tracking-tight text-foreground outline-none placeholder:text-foreground/25 sm:text-[42px]"
-          />
-          {titleError && <p className="mt-1 text-sm text-destructive">{titleError}</p>}
-          <Textarea
-            aria-label="Form description"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            maxLength={2000}
-            placeholder="Add a description (optional)"
-            rows={2}
-            className="mt-3 min-h-16 resize-none border-transparent px-0 text-[17px] text-foreground/80 shadow-none placeholder:text-foreground/35 focus-visible:border-transparent focus-visible:ring-0 md:text-[17px]"
-          />
-        </div>
+            <FormLogo url={form.logo_url} className="mt-6" />
+
+            <div className="mt-3">
+              <input
+                aria-label="Form title"
+                value={title}
+                onChange={(e) => {
+                  setTitle(e.target.value)
+                  if (titleError) setTitleError(null)
+                }}
+                onBlur={handleTitleBlur}
+                maxLength={200}
+                placeholder="Form title"
+                className={cn(
+                  "w-full bg-transparent text-[34px] leading-tight font-bold tracking-tight text-foreground outline-none placeholder:text-foreground/25 sm:text-[42px]",
+                  centered && "text-center"
+                )}
+              />
+              {titleError && <p className="mt-1 text-sm text-destructive">{titleError}</p>}
+              <Textarea
+                aria-label="Form description"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                maxLength={2000}
+                placeholder="Add a description (optional)"
+                rows={2}
+                className={cn(
+                  "mt-3 min-h-16 resize-none border-transparent px-0 text-[17px] text-foreground/80 shadow-none placeholder:text-foreground/35 focus-visible:border-transparent focus-visible:ring-0 md:text-[17px]",
+                  centered && "text-center"
+                )}
+              />
+            </div>
 
         {blocks.length === 0 && (
           <div className="mt-10 rounded-xl border border-dashed px-6 py-10 text-center">
@@ -465,16 +475,73 @@ export function FormEditor({ data }: { data: EditorData }) {
           )}
         </div>
 
-        <footer className="mt-16 flex flex-wrap items-center justify-between gap-3 border-t pt-5 text-[15px] text-muted-foreground">
-          <div className="flex items-center gap-2">
-            <TallyMark className="size-5" />
-            <span>Powered by TallyClone</span>
+            <footer className="mt-16 flex flex-wrap items-center justify-between gap-3 border-t pt-5 text-[15px] text-muted-foreground">
+              <div className="flex items-center gap-2">
+                <TallyMark className="size-5" />
+                <span>Powered by TallyClone</span>
+              </div>
+              <Badge variant="secondary" className="rounded-sm">
+                {isPublished ? "Published" : isClosed ? "Closed" : "Draft"}
+              </Badge>
+            </footer>
+          </FormSurface>
+        </main>
+      </div>
+
+      {assetDialog && (
+        <AssetDialog
+          key={assetDialog}
+          form={form}
+          kind={assetDialog}
+          onOpenChange={(open) => {
+            if (!open) setAssetDialog(null)
+          }}
+        />
+      )}
+      {designOpen && (
+        <DesignDialog
+          form={form}
+          onOpenChange={(open) => {
+            if (!open) setDesignOpen(false)
+          }}
+        />
+      )}
+      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+        <DialogContent className="max-h-[92vh] gap-0 overflow-hidden p-0 sm:max-w-[960px]">
+          <DialogHeader className="sr-only">
+            <DialogTitle>Form preview</DialogTitle>
+            <DialogDescription>
+              See how your form looks with its current logo, cover image and design.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="max-h-[84vh] overflow-y-auto">
+            <FormPreview form={form} blocks={blocks} />
           </div>
-          <Badge variant="secondary" className="rounded-sm">
-            {isPublished ? "Published" : isClosed ? "Closed" : "Draft"}
-          </Badge>
-        </footer>
-      </main>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t bg-background px-4 py-2.5 text-sm">
+            <span className="text-muted-foreground">
+              {isPublished
+                ? "This is a preview of your live form."
+                : "This is a preview. Publish your form to share it."}
+            </span>
+            <div className="flex items-center gap-2">
+              {isPublished && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  nativeButton={false}
+                  render={<Link href={shareUrl} target="_blank" />}
+                >
+                  <EyeIcon data-icon="inline-start" />
+                  Open live form
+                </Button>
+              )}
+              <Button size="sm" onClick={() => setPreviewOpen(false)}>
+                Close
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

@@ -157,6 +157,7 @@ export async function getFormDetail(formId: string): Promise<FormDetailData | nu
 export type PublicFormData = {
   form: FormRow
   blocks: FormBlockRow[]
+  showBranding: boolean
 }
 
 /** Publicly readable published form + blocks by share slug (anon-safe). */
@@ -175,7 +176,7 @@ export async function getPublicForm(slug: string): Promise<PublicFormData | null
     .select("*")
     .eq("form_id", form.id)
     .order("position", { ascending: true })
-  return { form, blocks: blocks ?? [] }
+  return { form, blocks: blocks ?? [], showBranding: true }
 }
 
 export type MemberWithProfile = MemberRow & { profile: Pick<ProfileRow, "full_name" | "email" | "avatar_url"> | null }

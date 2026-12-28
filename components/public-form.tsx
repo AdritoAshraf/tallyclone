@@ -10,6 +10,7 @@ import {
   UploadIcon,
 } from "lucide-react"
 
+import { FormLogo, FormSurface, submitButtonClass } from "@/components/form-theme"
 import { TallyMark } from "@/components/tally-mark"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -22,9 +23,10 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
+import { designThemeStyle, parseFormDesign } from "@/lib/form-design"
 import { createClient } from "@/lib/supabase/client"
 import { type Json } from "@/lib/supabase/database.types"
-import type { FormBlockRow, PublicFormData } from "@/lib/queries"
+import type { FormBlockRow, FormRow, PublicFormData } from "@/lib/queries"
 import type { BlockType } from "@/lib/template-blocks"
 import { cn } from "@/lib/utils"
 
@@ -61,7 +63,8 @@ function initialAnswers(blocks: FormBlockRow[]): Record<string, unknown> {
 }
 
 export function PublicForm({ data }: { data: PublicFormData }) {
-  const { form, blocks } = data
+  const { form, blocks, showBranding } = data
+  const design = parseFormDesign(form.design)
   const supabase = React.useMemo(() => createClient(), [])
   const [answers, setAnswers] = React.useState<Record<string, unknown>>(() => initialAnswers(blocks))
   const [errors, setErrors] = React.useState<Record<string, string>>({})
@@ -157,7 +160,7 @@ export function PublicForm({ data }: { data: PublicFormData }) {
 
   if (submitted) {
     return (
-      <PublicShell>
+      <PublicShell form={form} showBranding={showBranding}>
         <div className="flex flex-col items-center gap-4 py-16 text-center">
           <CheckCircle2Icon className="size-12 text-primary" strokeWidth={1.5} />
           <h1 className="text-[30px] font-bold tracking-tight">Thank you!</h1>
@@ -182,8 +185,9 @@ export function PublicForm({ data }: { data: PublicFormData }) {
   }
 
   return (
-    <PublicShell>
+    <PublicShell form={form} showBranding={showBranding}>
       <form onSubmit={(e) => void handleSubmit(e)} noValidate>
+        <FormLogo url={form.logo_url} />
         <h1 className="text-[32px] leading-tight font-bold tracking-tight sm:text-[38px]">
           {form.name}
         </h1>
@@ -224,7 +228,7 @@ export function PublicForm({ data }: { data: PublicFormData }) {
             type="submit"
             size="lg"
             disabled={submitting}
-            className="mt-8 h-11 rounded-md px-5 text-[16px] font-semibold"
+            className={submitButtonClass(design, "mt-8")}
           >
             {submitting ? (
               <Loader2Icon data-icon="inline-start" className="animate-spin" />
@@ -238,11 +242,52 @@ export function PublicForm({ data }: { data: PublicFormData }) {
   )
 }
 
-function PublicShell({ children }: { children: React.ReactNode }) {
+function PublicShell({
+  form,
+  showBranding,
+  children,
+}: {
+  form: FormRow
+  showBranding: boolean
+  children: React.ReactNode
+}) {
+  const design = parseFormDesign(form.design)
+  const isCard = design.layout === "card"
+  return (
+    <div
+      style={designThemeStyle(design)}
+      className="flex min-h-screen flex-col bg-background text-foreground"
+    >
+      <main
+        className={cn(
+          "mx-auto w-full flex-1 px-5 pb-20 sm:px-8",
+          isCard ? "pt-10 sm:pt-16" : "pt-12 sm:pt-20"
+        )}
+      >
+        <FormSurface form={form}>{children}</FormSurface>
+      </main>
+      {showBranding && (
+        <footer className="flex items-center justify-center gap-2 px-4 pb-8 text-sm text-muted-foreground">
+          <TallyMark className="size-4" />
+          Powered by TallyClone
+        </footer>
+      )}
+    </div>
+  )
+}
+
+export function PublicFormUnavailable() {
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <main className="mx-auto w-full max-w-[680px] flex-1 px-5 pt-12 pb-20 sm:px-8 sm:pt-20">
-        {children}
+        <div className="flex flex-col items-center gap-3 py-20 text-center">
+          <TallyMark className="size-8" />
+          <h1 className="text-[26px] font-bold tracking-tight">This form isn&apos;t available</h1>
+          <p className="max-w-[420px] text-[15px] text-muted-foreground">
+            The form you&apos;re looking for doesn&apos;t exist, has been closed by its owner, or
+            hasn&apos;t been published yet.
+          </p>
+        </div>
       </main>
       <footer className="flex items-center justify-center gap-2 px-4 pb-8 text-sm text-muted-foreground">
         <TallyMark className="size-4" />
@@ -252,18 +297,26 @@ function PublicShell({ children }: { children: React.ReactNode }) {
   )
 }
 
-export function PublicFormUnavailable() {
+/** Read-only, non-interactive render of form blocks for the editor's preview dialog. */
+export function FormBlocksPreview({ blocks }: { blocks: FormBlockRow[] }) {
+  if (blocks.length === 0) {
+    return (
+      <p className="mt-10 text-[15px] text-muted-foreground">
+        This form doesn&apos;t have any questions yet.
+      </p>
+    )
+  }
   return (
-    <PublicShell>
-      <div className="flex flex-col items-center gap-3 py-20 text-center">
-        <TallyMark className="size-8" />
-        <h1 className="text-[26px] font-bold tracking-tight">This form isn&apos;t available</h1>
-        <p className="max-w-[420px] text-[15px] text-muted-foreground">
-          The form you&apos;re looking for doesn&apos;t exist, has been closed by its owner, or
-          hasn&apos;t been published yet.
-        </p>
-      </div>
-    </PublicShell>
+    <div inert className="mt-10 flex flex-col gap-9">
+      {blocks.map((block) => (
+        <PublicBlock
+          key={block.id}
+          block={block}
+          value={block.type === "checkboxes" ? [] : undefined}
+          onChange={() => {}}
+        />
+      ))}
+    </div>
   )
 }
 

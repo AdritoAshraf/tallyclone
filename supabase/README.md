@@ -24,6 +24,7 @@ Local-only workflow (requires Docker): `npx supabase start`, then `npx supabase 
 | `migrations/20261228000003_functions_and_triggers.sql` | `private` schema helpers, `updated_at` / signup / workspace triggers, and the `submit_form`, `save_partial_submission`, `accept_workspace_invitation` RPCs. |
 | `migrations/20261228000004_rls_policies.sql` | RLS enabled on every table, 55 policies, and table/sequence grants. |
 | `migrations/20261228000005_seed_content.sql` | Public catalogs seeded from `lib/mock-data.ts` (9 templates, 5 changelog entries, 8 help guides). |
+| `migrations/20261228000006_form_design_and_assets.sql` | Form branding: `forms.logo_url`, `forms.cover_url`, `forms.design jsonb`; public `form-assets` Storage bucket (5 MB, png/jpeg/webp/gif) with RLS limiting writes to workspace editors of the owning form (`private.can_edit_form((storage.foldername(name))[2]::uuid)`). |
 
 ## Schema overview
 
@@ -34,7 +35,7 @@ Local-only workflow (requires Docker): `npx supabase start`, then `npx supabase 
 - **`workspace_invitations`** — email + role (`admin`/`editor`/`viewer`), secret `token`, 7-day expiry, partial unique index so only one `pending` invitation exists per email per workspace.
 
 ### Forms
-- **`forms`** — belongs to a workspace; `status` (`draft`/`published`/`closed`), unique `share_slug` (auto-generated), optional same-workspace `custom_domain_id` (composite FK), `redirect_url`, `notify_on_submission`, `published_at`. **Trash is a soft delete**: `deleted_at` / `deleted_by`; trashed or unpublished forms are invisible to anonymous visitors.
+- **`forms`** — belongs to a workspace; `status` (`draft`/`published`/`closed`), unique `share_slug` (auto-generated), optional same-workspace `custom_domain_id` (composite FK), `redirect_url`, `notify_on_submission`, `published_at`. Branding: `logo_url`, `cover_url` (public Storage URLs in `form-assets`) and `design jsonb` (`accentColor`, `backgroundColor`, `textColor`, `font`, `buttonStyle`, `layout`, `coverHeight`; `{}` = defaults). **Trash is a soft delete**: `deleted_at` / `deleted_by`; trashed or unpublished forms are invisible to anonymous visitors.
 - **`form_blocks`** — ordered (`form_id`, `position`) questions/content; `type` enum (16 block types), `options jsonb` (choices), `config jsonb` (logic rules, calculator expressions, hidden-field settings, formatting).
 - **`form_views`** — anonymous view events for the Dashboard `views` metric.
 - **`domains`** — unique domain per workspace, `status` (`active`/`pending_dns`/`action_required`), `ssl_status`, `verification_token`, `verified_at`.
