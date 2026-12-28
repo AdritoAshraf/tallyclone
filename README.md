@@ -15,9 +15,9 @@
 </p>
 
 <p align="center">
-  <a href="#"><img src="https://img.shields.io/badge/Live_Demo-1a6fe0?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Demo" /></a>
-  <a href="https://github.com/AdritoAshraf/tallyclone"><img src="https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub repository" /></a>
-  <a href="#"><img src="https://img.shields.io/badge/YouTube-Walkthrough-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="YouTube walkthrough" /></a>
+  <a href="#"><img src="https://img.shields.io/badge/Watch_on_YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Watch on YouTube" /></a>
+  <a href="https://www.figma.com/design/kCxky6lr67Q1EiYzFoWGCW/Tally---Form-builder-SaaS-UI--Community-?node-id=0-1&amp;t=hVD04wH624YAYSee-1"><img src="https://img.shields.io/badge/Figma_Design-F24E1E?style=for-the-badge&logo=figma&logoColor=white" alt="Figma Design" /></a>
+  <a href="https://docs.google.com/document/d/1AVnk4yZzzogUsXtAqCSA9Xer5PXNjbeLtyQNZ9D4zi4/edit?usp=sharing"><img src="https://img.shields.io/badge/Project_Prompts_%26_Documentation-4285F4?style=for-the-badge&logo=googledocs&logoColor=white" alt="Project Prompts &amp; Documentation" /></a>
 </p>
 
 <p align="center">
@@ -27,9 +27,6 @@
   <a href="https://supabase.com"><img src="https://img.shields.io/badge/Supabase-Postgres_%2B_Auth-3ecf8e?style=flat-square&logo=supabase&logoColor=white" alt="Supabase" /></a>
   <a href="https://tailwindcss.com"><img src="https://img.shields.io/badge/Tailwind_CSS-4-06b6d4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS 4" /></a>
 </p>
-
-> [!NOTE]
-> The **Live Demo** and **YouTube** buttons above are placeholder links (`#`) — replace them with your deployed URL and walkthrough video when available. The GitHub button points to the actual repository.
 
 ---
 
